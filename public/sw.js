@@ -1,9 +1,21 @@
-const APP_CACHE = 'pocket-whisper-app-v2'
-const MODEL_CACHE = 'pocket-whisper-models-v2'
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.ico', '/icon.svg', '/maskable-icon.svg']
+const APP_CACHE = 'pocket-whisper-app-v3'
+const MODEL_CACHE = 'pocket-whisper-models-v3'
+
+function appShellUrls() {
+  const scopeUrl = new URL(self.registration.scope)
+
+  return [
+    new URL('./', scopeUrl).toString(),
+    new URL('./index.html', scopeUrl).toString(),
+    new URL('./manifest.webmanifest', scopeUrl).toString(),
+    new URL('./favicon.ico', scopeUrl).toString(),
+    new URL('./icon.svg', scopeUrl).toString(),
+    new URL('./maskable-icon.svg', scopeUrl).toString(),
+  ]
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(APP_CACHE).then((cache) => cache.addAll(APP_SHELL)))
+  event.waitUntil(caches.open(APP_CACHE).then((cache) => cache.addAll(appShellUrls())))
   self.skipWaiting()
 })
 
@@ -29,6 +41,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return
 
   const requestUrl = new URL(event.request.url)
+  const scopeUrl = new URL(self.registration.scope)
 
   if (event.request.mode === 'navigate') {
     event.respondWith(handleNavigationRequest(event.request))
@@ -37,6 +50,7 @@ self.addEventListener('fetch', (event) => {
 
   if (
     requestUrl.origin === self.location.origin &&
+    requestUrl.pathname.startsWith(scopeUrl.pathname) &&
     (requestUrl.pathname.endsWith('.js') ||
       requestUrl.pathname.endsWith('.css') ||
       requestUrl.pathname.endsWith('.html') ||
@@ -58,13 +72,15 @@ self.addEventListener('fetch', (event) => {
 })
 
 async function handleNavigationRequest(request) {
+  const indexUrl = new URL('./index.html', self.registration.scope).toString()
+
   try {
     const response = await fetch(request)
     const cache = await caches.open(APP_CACHE)
-    cache.put('/index.html', response.clone())
+    cache.put(indexUrl, response.clone())
     return response
   } catch {
-    const cachedIndex = await caches.match('/index.html')
+    const cachedIndex = await caches.match(indexUrl)
     return cachedIndex || Response.error()
   }
 }
