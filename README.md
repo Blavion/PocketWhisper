@@ -2,6 +2,7 @@
 
 Pocket Whisper is a Vue + Vite progressive web app for local speech-to-text transcription.
 It uses Whisper through Transformers.js so audio can be transcribed directly in the browser.
+This project is co-authored by Codex.
 
 ## What it does
 
